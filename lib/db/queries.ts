@@ -16,7 +16,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import type { ArtifactKind } from "@/components/chat/artifact";
 import type { VisibilityType } from "@/components/chat/visibility-selector";
-import { ChatbotError } from "../errors";
+import { AgileAIError } from "../errors";
 import { generateUUID } from "../utils";
 import {
   type Chat,
@@ -40,7 +40,7 @@ export async function getUser(email: string): Promise<User[]> {
   try {
     return await db.select().from(user).where(eq(user.email, email));
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to get user by email"
     );
@@ -53,7 +53,7 @@ export async function createUser(email: string, password: string) {
   try {
     return await db.insert(user).values({ email, password: hashedPassword });
   } catch (_error) {
-    throw new ChatbotError("bad_request:database", "Failed to create user");
+    throw new AgileAIError("bad_request:database", "Failed to create user");
   }
 }
 
@@ -67,7 +67,7 @@ export async function createGuestUser() {
       email: user.email,
     });
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to create guest user"
     );
@@ -94,7 +94,7 @@ export async function saveChat({
       visibility,
     });
   } catch (_error) {
-    throw new ChatbotError("bad_request:database", "Failed to save chat");
+    throw new AgileAIError("bad_request:database", "Failed to save chat");
   }
 }
 
@@ -110,7 +110,7 @@ export async function deleteChatById({ id }: { id: string }) {
       .returning();
     return chatsDeleted;
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to delete chat by id"
     );
@@ -141,7 +141,7 @@ export async function deleteAllChatsByUserId({ userId }: { userId: string }) {
 
     return { deletedCount: deletedChats.length };
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to delete all chats by user id"
     );
@@ -184,7 +184,7 @@ export async function getChatsByUserId({
         .limit(1);
 
       if (!selectedChat) {
-        throw new ChatbotError(
+        throw new AgileAIError(
           "not_found:database",
           `Chat with id ${startingAfter} not found`
         );
@@ -199,7 +199,7 @@ export async function getChatsByUserId({
         .limit(1);
 
       if (!selectedChat) {
-        throw new ChatbotError(
+        throw new AgileAIError(
           "not_found:database",
           `Chat with id ${endingBefore} not found`
         );
@@ -217,7 +217,7 @@ export async function getChatsByUserId({
       hasMore,
     };
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to get chats by user id"
     );
@@ -233,7 +233,7 @@ export async function getChatById({ id }: { id: string }) {
 
     return selectedChat;
   } catch (_error) {
-    throw new ChatbotError("bad_request:database", "Failed to get chat by id");
+    throw new AgileAIError("bad_request:database", "Failed to get chat by id");
   }
 }
 
@@ -241,7 +241,7 @@ export async function saveMessages({ messages }: { messages: DBMessage[] }) {
   try {
     return await db.insert(message).values(messages);
   } catch (_error) {
-    throw new ChatbotError("bad_request:database", "Failed to save messages");
+    throw new AgileAIError("bad_request:database", "Failed to save messages");
   }
 }
 
@@ -255,7 +255,7 @@ export async function updateMessage({
   try {
     return await db.update(message).set({ parts }).where(eq(message.id, id));
   } catch (_error) {
-    throw new ChatbotError("bad_request:database", "Failed to update message");
+    throw new AgileAIError("bad_request:database", "Failed to update message");
   }
 }
 
@@ -267,7 +267,7 @@ export async function getMessagesByChatId({ id }: { id: string }) {
       .where(eq(message.chatId, id))
       .orderBy(asc(message.createdAt));
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to get messages by chat id"
     );
@@ -301,7 +301,7 @@ export async function voteMessage({
       isUpvoted: type === "up",
     });
   } catch (_error) {
-    throw new ChatbotError("bad_request:database", "Failed to vote message");
+    throw new AgileAIError("bad_request:database", "Failed to vote message");
   }
 }
 
@@ -309,7 +309,7 @@ export async function getVotesByChatId({ id }: { id: string }) {
   try {
     return await db.select().from(vote).where(eq(vote.chatId, id));
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to get votes by chat id"
     );
@@ -342,7 +342,7 @@ export async function saveDocument({
       })
       .returning();
   } catch (_error) {
-    throw new ChatbotError("bad_request:database", "Failed to save document");
+    throw new AgileAIError("bad_request:database", "Failed to save document");
   }
 }
 
@@ -363,7 +363,7 @@ export async function updateDocumentContent({
 
     const latest = docs[0];
     if (!latest) {
-      throw new ChatbotError("not_found:database", "Document not found");
+      throw new AgileAIError("not_found:database", "Document not found");
     }
 
     return await db
@@ -372,10 +372,10 @@ export async function updateDocumentContent({
       .where(and(eq(document.id, id), eq(document.createdAt, latest.createdAt)))
       .returning();
   } catch (_error) {
-    if (_error instanceof ChatbotError) {
+    if (_error instanceof AgileAIError) {
       throw _error;
     }
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to update document content"
     );
@@ -392,7 +392,7 @@ export async function getDocumentsById({ id }: { id: string }) {
 
     return documents;
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to get documents by id"
     );
@@ -409,7 +409,7 @@ export async function getDocumentById({ id }: { id: string }) {
 
     return selectedDocument;
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to get document by id"
     );
@@ -438,7 +438,7 @@ export async function deleteDocumentsByIdAfterTimestamp({
       .where(and(eq(document.id, id), gt(document.createdAt, timestamp)))
       .returning();
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to delete documents by id after timestamp"
     );
@@ -453,7 +453,7 @@ export async function saveSuggestions({
   try {
     return await db.insert(suggestion).values(suggestions);
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to save suggestions"
     );
@@ -471,7 +471,7 @@ export async function getSuggestionsByDocumentId({
       .from(suggestion)
       .where(eq(suggestion.documentId, documentId));
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to get suggestions by document id"
     );
@@ -482,7 +482,7 @@ export async function getMessageById({ id }: { id: string }) {
   try {
     return await db.select().from(message).where(eq(message.id, id));
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to get message by id"
     );
@@ -522,7 +522,7 @@ export async function deleteMessagesByChatIdAfterTimestamp({
         );
     }
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to delete messages by chat id after timestamp"
     );
@@ -539,7 +539,7 @@ export async function updateChatVisibilityById({
   try {
     return await db.update(chat).set({ visibility }).where(eq(chat.id, chatId));
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to update chat visibility by id"
     );
@@ -587,7 +587,7 @@ export async function getMessageCountByUserId({
 
     return stats?.count ?? 0;
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to get message count by user id"
     );
@@ -606,7 +606,7 @@ export async function createStreamId({
       .insert(stream)
       .values({ id: streamId, chatId, createdAt: new Date() });
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to create stream id"
     );
@@ -624,7 +624,7 @@ export async function getStreamIdsByChatId({ chatId }: { chatId: string }) {
 
     return streamIds.map(({ id }) => id);
   } catch (_error) {
-    throw new ChatbotError(
+    throw new AgileAIError(
       "bad_request:database",
       "Failed to get stream ids by chat id"
     );
